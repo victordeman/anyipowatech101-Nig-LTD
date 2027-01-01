@@ -6,7 +6,15 @@ export const SESSION_COOKIE = "apw_session";
 export const SESSION_MAX_AGE = 60 * 60 * 12; // 12 hours
 
 function getSecret(): Uint8Array {
-  const secret = process.env.AUTH_SECRET || "dev-only-insecure-secret-change-in-production";
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      // Fail closed: without a configured secret no session may be trusted
+      // and no login may be issued in production.
+      throw new Error("AUTH_SECRET is not configured");
+    }
+    return new TextEncoder().encode("dev-only-insecure-secret-change-in-production");
+  }
   return new TextEncoder().encode(secret);
 }
 
@@ -70,8 +78,18 @@ export async function verifyCredentials(
     return null;
   }
 
-  const fallbackPassword = process.env.ADMIN_DEFAULT_PASSWORD || "Anyipowatech101!Admin";
-  if (password === fallbackPassword) {
+  const configuredPassword = process.env.ADMIN_DEFAULT_PASSWORD;
+  if (configuredPassword) {
+    if (password === configuredPassword) {
+      return { sub: "env-admin", email: fallbackEmail, name: "Anyipowatech101 Admin", role: "ADMIN" };
+    }
+    return null;
+  }
+
+  // Documented default password is a local-development convenience only.
+  // In production, staff access requires a database user, ADMIN_PASSWORD_HASH,
+  // or an explicit ADMIN_DEFAULT_PASSWORD — never a public default.
+  if (process.env.NODE_ENV !== "production" && password === "Anyipowatech101!Admin") {
     return { sub: "env-admin", email: fallbackEmail, name: "Anyipowatech101 Admin", role: "ADMIN" };
   }
   return null;

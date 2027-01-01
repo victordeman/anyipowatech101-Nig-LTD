@@ -16,9 +16,22 @@ async function main() {
   // 1. Admin user (idempotent)
   const adminEmail = (process.env.ADMIN_EMAIL || "admin@anyipowatech101.com").toLowerCase();
   const envHash = process.env.ADMIN_PASSWORD_HASH;
-  const fallbackPassword = process.env.ADMIN_DEFAULT_PASSWORD || "Anyipowatech101!Admin";
-  const passwordHash =
-    envHash && envHash.startsWith("$2") ? envHash : await bcrypt.hash(fallbackPassword, 10);
+  let passwordHash: string;
+  if (envHash && envHash.startsWith("$2")) {
+    passwordHash = envHash;
+  } else if (process.env.ADMIN_DEFAULT_PASSWORD) {
+    passwordHash = await bcrypt.hash(process.env.ADMIN_DEFAULT_PASSWORD, 10);
+  } else {
+    // Never persist a public default password: generate a random one-time
+    // password and print it so the operator can log in and rotate it.
+    const generated = `APW-${Math.random().toString(36).slice(2, 10)}-${Math.random()
+      .toString(36)
+      .slice(2, 10)}`;
+    passwordHash = await bcrypt.hash(generated, 10);
+    console.log(
+      `\n>>> Generated one-time admin password for ${adminEmail}: ${generated}\n>>> Store it now — it is only shown once. Set ADMIN_PASSWORD_HASH to override.\n`
+    );
+  }
 
   await prisma.user.upsert({
     where: { email: adminEmail },

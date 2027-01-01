@@ -36,7 +36,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
   }
 
-  const token = await createSessionToken(session);
+  let token: string;
+  try {
+    token = await createSessionToken(session);
+  } catch {
+    return NextResponse.json(
+      { error: "Authentication is not configured on this server." },
+      { status: 503 }
+    );
+  }
   const response = NextResponse.json({ ok: true });
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
