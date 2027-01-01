@@ -82,6 +82,53 @@ describe("computeSizing", () => {
     expect(result.notes.some((n) => n.includes("grid"))).toBe(true);
   });
 
+  it("reports battery capacity in kWh, not Wh (regression)", () => {
+    // Default calculator rows: 1x Inverter AC 1HP (800W, 8h) + lighting (100W, 6h)
+    // daily energy = 6400 + 600 = 7000Wh; grid deficit (24-6)/24 = 0.75 → 5250Wh target
+    // battery = 5250 / (0.8 × 0.9) / 1000 ≈ 7.3 kWh
+    const result = computeSizing({
+      appliances: [
+        { label: "Inverter AC (1HP)", watts: 800, quantity: 1, hoursPerDay: 8, surgeMultiplier: 1.2 },
+        { label: "LED Lighting", watts: 100, quantity: 1, hoursPerDay: 6, surgeMultiplier: 1 },
+      ],
+      backupAutonomyHours: 8,
+      dailyGridHours: 6,
+      chemistry: "lifepo4",
+    });
+    expect(result.recommendedBatteryKwh).toBeCloseTo(7.3, 1);
+    expect(result.recommendedBatteryKwh).toBeLessThan(100);
+  });
+
+  it("surge sizing is independent of appliance order (regression)", () => {
+    const base = {
+      backupAutonomyHours: 8,
+      dailyGridHours: 6,
+      chemistry: "lifepo4" as const,
+    };
+    const fan = { label: "Fan", watts: 75, quantity: 4, hoursPerDay: 10, surgeMultiplier: 2 };
+    const freezer = { label: "Freezer", watts: 200, quantity: 1, hoursPerDay: 10, surgeMultiplier: 4 };
+    const forward = computeSizing({ ...base, appliances: [fan, freezer] });
+    const reversed = computeSizing({ ...base, appliances: [freezer, fan] });
+    expect(forward.peakSurgeWatts).toBe(reversed.peakSurgeWatts);
+    expect(forward.recommendedInverterKva).toBe(reversed.recommendedInverterKva);
+    // worst case: freezer starts while fans run: (300) + 800 = 1100W surge
+    expect(forward.peakSurgeWatts).toBe(1100);
+  });
+
+  it("default calculator rows recommend at least 2.5kVA under headroom rule", () => {
+    const result = computeSizing({
+      appliances: [
+        { label: "Inverter AC (1HP)", watts: 800, quantity: 1, hoursPerDay: 8, surgeMultiplier: 1.2 },
+        { label: "LED Lighting", watts: 100, quantity: 1, hoursPerDay: 6, surgeMultiplier: 1 },
+      ],
+      backupAutonomyHours: 8,
+      dailyGridHours: 6,
+      chemistry: "lifepo4",
+    });
+    // AC surge start while lights run: 100 + 960 = 1060W × 1.25 = 1325W → 1.5kVA×0.8=1200 insufficient → 2.5kVA
+    expect(result.recommendedInverterKva).toBe(2.5);
+  });
+
   it("solar array rounds up to 550W panel steps", () => {
     const result = computeSizing({
       appliances: [{ label: "Load", watts: 250, quantity: 1, hoursPerDay: 8, surgeMultiplier: 1 }],

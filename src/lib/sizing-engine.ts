@@ -69,19 +69,29 @@ export function computeSizing(input: SizingInput): SizingResult {
   let peakSurgeWatts = 0;
   let dailyEnergyWh = 0;
 
-  for (const app of input.appliances) {
-    if (app.watts <= 0 || app.quantity <= 0) continue;
+  const activeAppliances = input.appliances.filter(
+    (app) => app.watts > 0 && app.quantity > 0
+  );
+
+  for (const app of activeAppliances) {
     const running = app.watts * app.quantity;
     totalRunningWatts += running;
-    const surgeMultiplier = app.surgeMultiplier ?? 1;
-    const surge = running * surgeMultiplier;
-    if (surge > peakSurgeWatts) {
-      peakSurgeWatts = Math.max(peakSurgeWatts, totalRunningWatts - running + surge);
-    }
     dailyEnergyWh += running * Math.max(0, app.hoursPerDay);
   }
 
-  peakSurgeWatts = Math.max(peakSurgeWatts, totalRunningWatts);
+  // Worst-case surge: the heaviest-starting appliance kicks in while every
+  // other appliance is already running. Computed in a second pass so appliance
+  // order never affects the result.
+  peakSurgeWatts = totalRunningWatts;
+  for (const app of activeAppliances) {
+    const running = app.watts * app.quantity;
+    const surgeMultiplier = app.surgeMultiplier ?? 1;
+    if (surgeMultiplier <= 1) continue;
+    const startingDemand = totalRunningWatts - running + running * surgeMultiplier;
+    if (startingDemand > peakSurgeWatts) {
+      peakSurgeWatts = startingDemand;
+    }
+  }
 
   // Inverter sizing: must cover max(running, surge) with headroom
   const inverterDemandWatts = Math.max(totalRunningWatts, peakSurgeWatts) * SYSTEM_VOLTAGE_HEADROOM;
@@ -94,8 +104,8 @@ export function computeSizing(input: SizingInput): SizingResult {
   const gridDeficit = Math.max(0, 24 - input.dailyGridHours) / 24;
   const deficitWh = dailyEnergyWh * gridDeficit;
   const targetWh = Math.max(autonomyWh, deficitWh);
-  const batteryKwhRaw = targetWh / (dod * INVERTER_EFFICIENCY);
-  const recommendedBatteryKwh = Math.round(batteryKwhRaw * 10) / 10;
+  const batteryWhRaw = targetWh / (dod * INVERTER_EFFICIENCY);
+  const recommendedBatteryKwh = Math.round((batteryWhRaw / 1000) * 10) / 10;
 
   // Solar sizing: replenish daily usage within sun hours, derated for losses
   const solarWattsRaw = (dailyEnergyWh / (peakSunHours * SOLAR_DERATE_FACTOR)) || 0;
