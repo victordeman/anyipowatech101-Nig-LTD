@@ -156,7 +156,16 @@ export async function listQuotes(statusFilter?: QuoteStatus): Promise<AdminQuote
         where: statusFilter ? { status: statusFilter } : {},
         orderBy: { createdAt: "desc" },
       });
-      return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
+      // Quotes written to memory during a DB outage must stay visible to staff:
+      // merge any memory rows the database does not already hold.
+      const dbRefs = new Set(rows.map((r) => r.referenceCode));
+      const orphans = Array.from(memoryQuotes().values()).filter(
+        (r) => !dbRefs.has(r.referenceCode) && (!statusFilter || r.status === statusFilter)
+      );
+      return [
+        ...rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
+        ...orphans.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
+      ].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     } catch (err) {
       console.error("DB quote list failed, using memory fallback:", err);
     }

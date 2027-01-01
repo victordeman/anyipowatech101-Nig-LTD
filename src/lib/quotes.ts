@@ -76,10 +76,23 @@ function memoryStore(): Map<string, MemoryQuote> {
   return globalMemory.quoteMemoryStore;
 }
 
+function isUniqueViolation(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    (err as { code?: string }).code === "P2002"
+  );
+}
+
+/**
+ * Persists a quote. Returns null when the reference code collides with an
+ * existing quote — the caller must retry with a freshly generated code.
+ */
 export async function createQuote(
   submission: QuoteSubmission,
   referenceCode: string
-): Promise<StoredQuote> {
+): Promise<StoredQuote | null> {
   const base = {
     referenceCode,
     customerName: submission.customerName,
@@ -111,10 +124,16 @@ export async function createQuote(
       });
       return created;
     } catch (err) {
+      if (isUniqueViolation(err)) {
+        return null;
+      }
       console.error("DB quote write failed, using memory fallback:", err);
     }
   }
 
+  if (memoryStore().has(referenceCode)) {
+    return null;
+  }
   const record: MemoryQuote = {
     id: `mem-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     ...base,
@@ -147,7 +166,7 @@ export async function lookupQuote(
     const verifyDigits = verifyTrimmed.replace(/\D/g, "");
     const phoneDigits = phone.replace(/\D/g, "");
     const phoneMatch =
-      /^\d{4,11}$/.test(verifyDigits) && phoneDigits.slice(-4) === verifyDigits.slice(-4);
+      /^\d{4,15}$/.test(verifyDigits) && phoneDigits.slice(-4) === verifyDigits.slice(-4);
     const emailMatch =
       email != null && verifyTrimmed.toLowerCase() === email.toLowerCase() && verifyTrimmed.includes("@");
     return phoneMatch || emailMatch;

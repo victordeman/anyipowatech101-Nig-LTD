@@ -77,8 +77,23 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const referenceCode = generateReferenceCode();
-  await createQuote(data, referenceCode);
+  // Generate a unique reference; retry on the rare collision rather than
+  // overwriting or misattributing another customer's quote.
+  let referenceCode: string | null = null;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = generateReferenceCode();
+    const stored = await createQuote(data, candidate);
+    if (stored) {
+      referenceCode = stored.referenceCode;
+      break;
+    }
+  }
+  if (!referenceCode) {
+    return NextResponse.json(
+      { error: "Could not allocate a reference code. Please try again." },
+      { status: 500 }
+    );
+  }
 
   void notifyQuoteEmail({
     referenceCode,
