@@ -14,8 +14,8 @@ const serverEnvSchema = z.object({
 
 const publicEnvSchema = z.object({
   NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
-  NEXT_PUBLIC_WHATSAPP_NUMBER: z.string().default("2348000000000"),
-  NEXT_PUBLIC_CONTACT_PHONE: z.string().default("+234 800 000 0000"),
+  NEXT_PUBLIC_WHATSAPP_NUMBER: z.string().default("2348036688141"),
+  NEXT_PUBLIC_CONTACT_PHONE: z.string().default("+234 803 668 8141"),
   NEXT_PUBLIC_CONTACT_EMAIL: z.string().email().default("info@anyipowatech101.com"),
 });
 

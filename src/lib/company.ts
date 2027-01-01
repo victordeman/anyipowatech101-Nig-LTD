@@ -10,15 +10,17 @@ export const COMPANY = {
   name: "Anyipowatech101 Nig LTD",
   shortName: "Anyipowatech101",
   tagline: "Solar PV, Parallel Inverter Storage & Electrical Engineering Across Nigeria",
-  phone: process.env.NEXT_PUBLIC_CONTACT_PHONE || "+234 800 000 0000",
-  whatsappNumber: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "2348000000000").replace(/\D/g, ""),
+  phone: process.env.NEXT_PUBLIC_CONTACT_PHONE || "+234 803 668 8141",
+  phoneSecondary: process.env.NEXT_PUBLIC_CONTACT_PHONE_2 || "+234 901 094 4575",
+  whatsappNumber: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "2348036688141").replace(/\D/g, ""),
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "info@anyipowatech101.com",
+  address: "No 45 Bedewright Street, Uwani, Enugu, Nigeria",
   coverage: "Lagos, Abuja (FCT), Enugu, Port Harcourt & Nationwide Nigeria",
   leadTitle: "Founder & Lead Electrical Engineer",
 };
 
 export function buildWhatsAppUrl(message: string): string {
-  const num = COMPANY.whatsappNumber || "2348000000000";
+  const num = COMPANY.whatsappNumber || "2348036688141";
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
 

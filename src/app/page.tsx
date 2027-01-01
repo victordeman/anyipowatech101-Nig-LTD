@@ -110,6 +110,12 @@ export default async function HomePage() {
     description: COMPANY.tagline,
     telephone: COMPANY.phone,
     email: COMPANY.email,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "No 45 Bedewright Street, Uwani",
+      addressLocality: "Enugu",
+      addressCountry: "NG",
+    },
     areaServed: "Nigeria",
     url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   };
