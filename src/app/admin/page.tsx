@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getQuoteCounts, listQuotes } from "@/lib/admin-store";
 import { listAdminProjects, listAdminPackages } from "@/lib/admin-store";
-import { QUOTE_STATUS_LABELS, buildWhatsAppUrl } from "@/lib/company";
+import { QUOTE_STATUS_LABELS, buildCustomerWhatsAppUrl } from "@/lib/company";
 import { Badge } from "@/components/ui/Badge";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { isDatabaseConfigured } from "@/lib/db";
@@ -123,16 +123,22 @@ export default async function AdminOverviewPage() {
                     >
                       Manage
                     </Link>
-                    <a
-                      href={buildWhatsAppUrl(
+                    {(() => {
+                      const waUrl = buildCustomerWhatsAppUrl(
+                        q.phone,
                         `Hello ${q.customerName}, this is Anyipowatech101 regarding your quote ${q.referenceCode} (${q.serviceType}).`
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-semibold text-emerald-700 hover:underline"
-                    >
-                      WhatsApp
-                    </a>
+                      );
+                      return waUrl ? (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-semibold text-emerald-700 hover:underline"
+                        >
+                          WhatsApp
+                        </a>
+                      ) : null;
+                    })()}
                   </div>
                 </td>
               </tr>

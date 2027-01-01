@@ -22,6 +22,21 @@ export function buildWhatsAppUrl(message: string): string {
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
 
+/**
+ * Builds a WhatsApp deep link to a CUSTOMER's phone number (used by staff when
+ * replying to a quote). Normalizes Nigerian formats: 0803... → 234803...;
+ * +234 / 234 numbers are kept as-is. Returns null when no usable digits exist.
+ */
+export function buildCustomerWhatsAppUrl(phone: string, message: string): string | null {
+  let digits = phone.replace(/\D/g, "");
+  if (!digits) return null;
+  if (digits.startsWith("0")) {
+    digits = `234${digits.slice(1)}`;
+  }
+  if (digits.length < 10) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
 export function formatNgn(amount: number | null | undefined): string {
   if (amount == null) return "Request Quote";
   return new Intl.NumberFormat("en-NG", {

@@ -82,7 +82,7 @@ export function PackagesManager({ packages }: { packages: AdminPackageRow[] }) {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={busyId === pkg.id || prices[pkg.id] === undefined || prices[pkg.id] === ""}
+                  disabled={busyId === pkg.id || prices[pkg.id] === undefined}
                   onClick={() => {
                     const raw = prices[pkg.id];
                     patchPackage(pkg.id, {

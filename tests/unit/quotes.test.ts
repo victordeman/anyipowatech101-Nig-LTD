@@ -93,3 +93,34 @@ describe("checkRateLimit", () => {
     expect(checkRateLimit(key, 5, 60000)).toBe(false);
   });
 });
+
+describe("reference collision handling (regression)", () => {
+  beforeEach(() => {
+    delete process.env.DATABASE_URL;
+  });
+
+  it("returns null instead of overwriting an existing quote", async () => {
+    const ref = "APW-2027-COL1";
+    const first = await createQuote(VALID_SUBMISSION, ref);
+    expect(first).not.toBeNull();
+    const second = await createQuote({ ...VALID_SUBMISSION, customerName: "Intruder" }, ref);
+    expect(second).toBeNull();
+    // Original quote remains intact
+    const result = await lookupQuote(ref, "4567");
+    expect(result?.customerName).toBe("Chinedu Okafor");
+  });
+});
+
+describe("international phone verification (regression)", () => {
+  beforeEach(() => {
+    delete process.env.DATABASE_URL;
+  });
+
+  it("accepts full international-format numbers for tracking", async () => {
+    const ref = "APW-2027-INT1";
+    await createQuote({ ...VALID_SUBMISSION, phone: "+2348031234567" }, ref);
+    expect(await lookupQuote(ref, "+2348031234567")).not.toBeNull();
+    expect(await lookupQuote(ref, "2348031234567")).not.toBeNull();
+    expect(await lookupQuote(ref, "4567")).not.toBeNull();
+  });
+});

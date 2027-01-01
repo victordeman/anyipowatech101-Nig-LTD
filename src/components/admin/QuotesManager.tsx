@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, MessageCircle, X } from "lucide-react";
 import type { QuoteStatus } from "@prisma/client";
 import type { AdminQuoteRow } from "@/lib/admin-store";
-import { QUOTE_STATUS_LABELS, buildWhatsAppUrl, cn, formatNgn } from "@/lib/company";
+import { QUOTE_STATUS_LABELS, buildCustomerWhatsAppUrl, cn, formatNgn } from "@/lib/company";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
@@ -193,16 +193,26 @@ export function QuotesManager({ quotes }: { quotes: AdminQuoteRow[] }) {
               )}
             </div>
 
-            <a
-              href={buildWhatsAppUrl(
+            {(() => {
+              const waUrl = buildCustomerWhatsAppUrl(
+                selected.phone,
                 `Hello ${selected.customerName}, this is Anyipowatech101 regarding your quote ${selected.referenceCode} (${selected.serviceType}).`
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
-            >
-              <MessageCircle className="h-4 w-4" /> Reply on WhatsApp
-            </a>
+              );
+              return waUrl ? (
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
+                >
+                  <MessageCircle className="h-4 w-4" /> Reply on WhatsApp
+                </a>
+              ) : (
+                <p className="mt-4 rounded-xl bg-slate-100 px-4 py-2.5 text-center text-xs text-slate-500">
+                  Customer phone number is not usable for WhatsApp.
+                </p>
+              );
+            })()}
 
             <form
               className="mt-6 space-y-4"

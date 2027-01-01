@@ -25,8 +25,10 @@ cp .env.example .env.local   # fill in values as needed
 npm run dev                  # http://localhost:3000
 ```
 
-Works out of the box without a database (seed content + in-memory quotes). Admin login defaults:
-`admin@anyipowatech101.com` / `Anyipowatech101!Admin` — **override in production** (see below).
+Works out of the box without a database (seed content + in-memory quotes). Admin login defaults in **development only**:
+`admin@anyipowatech101.com` / `Anyipowatech101!Admin`.
+
+> **Production fails closed:** with `NODE_ENV=production` the documented default password is never accepted and sessions cannot be issued unless `AUTH_SECRET` is set. Configure `AUTH_SECRET` + `ADMIN_PASSWORD_HASH` (or `ADMIN_DEFAULT_PASSWORD`) before deploying. The seed script never persists the public default password — without env overrides it generates and prints a random one-time password.
 
 ### With a real database
 
