@@ -234,7 +234,9 @@ export async function listAdminPackages(): Promise<AdminPackageRow[]> {
   if (isDatabaseConfigured()) {
     try {
       const rows = await prisma.package.findMany({ orderBy: { sortOrder: "asc" } });
-      if (rows.length > 0) return rows;
+      // Successful queries are authoritative, even when empty — seeds only
+      // apply when the database is unconfigured or unreachable.
+      return rows;
     } catch (err) {
       console.error("DB package list failed, using seed fallback:", err);
     }
@@ -272,22 +274,20 @@ export async function listAdminProjects(): Promise<AdminProjectRow[]> {
         include: { _count: { select: { images: true } } },
         orderBy: { completedAt: "desc" },
       });
-      if (rows.length > 0) {
-        return rows.map((r) => ({
-          id: r.id,
-          slug: r.slug,
-          title: r.title,
-          category: r.category,
-          location: r.location,
-          systemSize: r.systemSize,
-          summary: r.summary,
-          challenge: r.challenge,
-          solution: r.solution,
-          featured: r.featured,
-          published: r.published,
-          imageCount: r._count.images,
-        }));
-      }
+      return rows.map((r) => ({
+        id: r.id,
+        slug: r.slug,
+        title: r.title,
+        category: r.category,
+        location: r.location,
+        systemSize: r.systemSize,
+        summary: r.summary,
+        challenge: r.challenge,
+        solution: r.solution,
+        featured: r.featured,
+        published: r.published,
+        imageCount: r._count.images,
+      }));
     } catch (err) {
       console.error("DB project list failed, using seed fallback:", err);
     }
@@ -361,7 +361,7 @@ export async function listAdminTestimonials(): Promise<AdminTestimonialRow[]> {
   if (isDatabaseConfigured()) {
     try {
       const rows = await prisma.testimonial.findMany({ orderBy: { sortOrder: "asc" } });
-      if (rows.length > 0) return rows;
+      return rows;
     } catch (err) {
       console.error("DB testimonial list failed, using seed fallback:", err);
     }

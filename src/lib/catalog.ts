@@ -119,7 +119,10 @@ export async function getPublishedProjects(options?: {
         orderBy: [{ featured: "desc" }, { completedAt: "desc" }],
         take: options?.limit,
       });
-      if (rows.length > 0) return rows;
+      // A successful query is authoritative — even when empty. Staff publishing
+      // controls must never be overridden by seed content. Seeds apply only when
+      // the database is unconfigured or unreachable (throwing path).
+      return rows;
     } catch {
       // Fallback to curated seed dataset if DB is unreachable or unmigrated
     }
@@ -139,7 +142,7 @@ export async function getProjectBySlug(slug: string): Promise<PublicProject | nu
         where: { slug, published: true },
         include: { images: { orderBy: { sortOrder: "asc" } } },
       });
-      if (row) return row;
+      return row;
     } catch {
       // Fallback below
     }
@@ -161,7 +164,7 @@ export async function getPackages(options?: {
         },
         orderBy: { sortOrder: "asc" },
       });
-      if (rows.length > 0) return rows;
+      return rows;
     } catch {
       // Fallback below
     }
@@ -180,7 +183,7 @@ export async function getPublishedTestimonials(): Promise<PublicTestimonial[]> {
         where: { published: true },
         orderBy: { sortOrder: "asc" },
       });
-      if (rows.length > 0) return rows;
+      return rows;
     } catch {
       // Fallback below
     }
