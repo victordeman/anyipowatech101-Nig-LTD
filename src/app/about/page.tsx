@@ -131,7 +131,11 @@ export default function AboutPage() {
         <div className="mt-6 grid gap-5 text-sm text-slate-300 sm:grid-cols-3">
           <p className="flex items-start gap-2.5">
             <Phone className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-            {COMPANY.phone}
+            <span>
+              {COMPANY.phone}
+              <br />
+              {COMPANY.phoneSecondary}
+            </span>
           </p>
           <p className="flex items-start gap-2.5">
             <Mail className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
@@ -139,7 +143,11 @@ export default function AboutPage() {
           </p>
           <p className="flex items-start gap-2.5">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-            {COMPANY.coverage}
+            <span>
+              {COMPANY.address}
+              <br />
+              <span className="text-slate-400">{COMPANY.coverage}</span>
+            </span>
           </p>
         </div>
       </div>
